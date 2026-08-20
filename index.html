@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Japanese Learning App</title>
+
+<!-- iOS: makes "Add to Home Screen" launch full-screen like a real app -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nihongo N5">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23c1440e'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E3%81%82%3C/text%3E%3C/svg%3E">
+
+<!-- Android/Chrome: same effect, standalone display -->
+<meta name="theme-color" content="#c1440e">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Japanese%20Learning%20App%22%2C%22short_name%22%3A%22Nihongo%20N5%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f7f2e9%22%2C%22theme_color%22%3A%22%23c1440e%22%7D">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root{
+    --ink: #2b2320;
+    --paper: #f7f2e9;
+    --paper-deep: #efe6d5;
+    --vermilion: #c1440e;
+    --vermilion-soft: #e0703a;
+    --moss: #4a6b52;
+    --gold: #b6862c;
+    --indigo: #3d5a80;
+    --line: #d8cbb0;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 10% 8%, rgba(193,68,14,0.05), transparent 40%),
+      radial-gradient(circle at 90% 90%, rgba(74,107,82,0.06), transparent 45%),
+      var(--paper);
+    font-family:'Space Grotesk', sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:calc(24px + env(safe-area-inset-top)) 16px calc(60px + env(safe-area-inset-bottom));
+  }
+  .app{ width:100%; max-width:480px; }
+
+  header{ text-align:center; margin-bottom:20px; position:relative; }
+  .brushmark{
+    font-family:'Zen Maru Gothic', sans-serif;
+    font-size:14px; letter-spacing:0.3em;
+    color:var(--vermilion); text-transform:uppercase; margin-bottom:2px;
+  }
+  h1{ font-family:'Zen Maru Gothic', sans-serif; font-size:30px; margin:0; font-weight:700; }
+  .subtitle{ font-size:13px; color:#7a6f5e; margin-top:4px; }
+
+  .back-link{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:13px; color:#7a6f5e; cursor:pointer;
+    margin-bottom:14px; font-weight:500;
+  }
+  .back-link:hover{ color:var(--vermilion); }
+
+  .breadcrumb{
+    font-size:12px; color:#a89b82; text-align:center;
+    margin-bottom:6px; letter-spacing:0.02em;
+  }
+  .breadcrumb b{ color:var(--vermilion); font-weight:600; }
+
+  /* ---- Home track cards ---- */
+  .track-grid{ display:flex; flex-direction:column; gap:14px; margin-top:8px; }
+  .track-card{
+    background:#fffdf9; border:1.5px solid var(--line); border-radius:20px;
+    padding:22px 20px; display:flex; align-items:center; gap:18px;
+    cursor:pointer; transition:all 0.15s; box-shadow:0 2px 0 var(--line);
+  }
+  .track-card:active{ transform:scale(0.98); }
+  .track-glyph{
+    font-family:'Zen Maru Gothic', sans-serif; font-size:38px; font-weight:700;
+    width:64px; height:64px; border-radius:16px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .track-glyph.hira{ background:#f3e3d8; color:var(--vermilion); }
+  .track-glyph.kata{ background:#dde6e0; color:var(--moss); }
+  .track-glyph.kanji{ background:#e6ddc8; color:var(--gold); }
+  .track-text{ text-align:left; }
+  .track-title{ font-family:'Zen Maru Gothic', sans-serif; font-size:19px; font-weight:700; }
+  .track-desc{ font-size:12.5px; color:#7a6f5e; margin-top:3px; }
+
+  /* ---- Section (2-option) cards ---- */
+  .section-grid{ display:flex; flex-direction:column; gap:14px; margin-top:10px; }
+  .section-card{
+    background:#fffdf9; border:1.5px solid var(--line); border-radius:20px;
+    padding:24px 20px; cursor:pointer; transition:all 0.15s; box-shadow:0 2px 0 var(--line);
+  }
+  .section-card:active{ transform:scale(0.98); }
+  .section-title{ font-family:'Zen Maru Gothic', sans-serif; font-size:20px; font-weight:700; margin-bottom:4px; }
+  .section-desc{ font-size:13px; color:#7a6f5e; line-height:1.5; }
+
+  /* ---- Lesson screen ---- */
+  .lesson-card{
+    background:#fffdf9; border:1.5px solid var(--line); border-radius:20px;
+    padding:24px 22px; margin-bottom:16px;
+  }
+  .lesson-card h3{
+    font-family:'Zen Maru Gothic', sans-serif; font-size:17px; margin:0 0 8px;
+    color:var(--vermilion);
+  }
+  .lesson-card p{ font-size:14px; line-height:1.65; color:var(--ink); margin:0 0 10px; }
+  .lesson-card .example-row{
+    display:flex; align-items:center; gap:10px; background:var(--paper-deep);
+    border-radius:12px; padding:10px 14px; margin:8px 0; font-size:15px;
+  }
+  .lesson-card .example-row .big{ font-family:'Zen Maru Gothic', sans-serif; font-size:22px; }
+  .lesson-card .arrow{ color:var(--gold); }
+  .exception-tag{
+    display:inline-block; font-size:11px; background:var(--vermilion); color:white;
+    padding:2px 8px; border-radius:10px; margin-bottom:8px; font-weight:600; letter-spacing:0.03em;
+  }
+
+  /* ---- Setup controls ---- */
+  .row-select{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:18px; }
+  .row-chip{
+    font-family:'Zen Maru Gothic', sans-serif; padding:8px 14px; border-radius:20px;
+    border:1.5px solid var(--line); background:var(--paper); font-size:14px; cursor:pointer;
+    color:var(--ink); transition:all 0.15s;
+  }
+  .row-chip.active{ background:var(--ink); border-color:var(--ink); color:var(--paper); }
+
+  .mode-toggle{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:16px; }
+  .mode-btn{
+    font-size:12.5px; padding:7px 13px; border-radius:14px; border:1px solid var(--line);
+    background:transparent; color:#7a6f5e; cursor:pointer;
+  }
+  .mode-btn.active{ background:var(--vermilion); border-color:var(--vermilion); color:white; }
+
+  .setup-info{
+    text-align:center; font-family:'Zen Maru Gothic', sans-serif; font-size:15px;
+    color:#7a6f5e; margin-bottom:16px;
+  }
+
+  /* ---- Quiz card ---- */
+  .stat-row{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:13px; color:#7a6f5e; }
+  .stat-row .streak{ color:var(--vermilion); font-weight:600; }
+  .progress-track{ height:6px; background:var(--paper-deep); border-radius:3px; overflow:hidden; margin-bottom:20px; border:1px solid var(--line); }
+  .progress-fill{ height:100%; background:linear-gradient(90deg, var(--vermilion-soft), var(--vermilion)); transition:width 0.35s ease; }
+
+  .card{
+    background:#fffdf9; border:1.5px solid var(--line); border-radius:20px;
+    padding:36px 22px 28px; text-align:center; box-shadow:0 2px 0 var(--line);
+    margin-bottom:20px; position:relative; min-height:200px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .card::before{ content:''; position:absolute; top:14px; left:14px; width:10px; height:10px; border-top:2px solid var(--gold); border-left:2px solid var(--gold); opacity:0.5; }
+  .card::after{ content:''; position:absolute; bottom:14px; right:14px; width:10px; height:10px; border-bottom:2px solid var(--gold); border-right:2px solid var(--gold); opacity:0.5; }
+
+  .prompt-char{ font-family:'Zen Maru Gothic', sans-serif; font-size:84px; font-weight:500; line-height:1; margin-bottom:6px; }
+  .prompt-word{ font-family:'Zen Maru Gothic', sans-serif; font-size:46px; font-weight:500; line-height:1.15; margin-bottom:8px; word-break:break-word; }
+  .prompt-emoji{ font-size:80px; line-height:1; margin-bottom:6px; }
+  .prompt-meaning{ font-size:12.5px; color:#a89b82; letter-spacing:0.04em; }
+
+  .options{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .option{
+    font-family:'Space Grotesk', sans-serif; font-size:17px; font-weight:500;
+    padding:15px 8px; border-radius:14px; border:1.5px solid var(--line);
+    background:#fffdf9; cursor:pointer; color:var(--ink); transition:all 0.12s;
+  }
+  .option:active{ transform:scale(0.97); }
+  .option.correct{ background:var(--moss); border-color:var(--moss); color:white; }
+  .option.wrong{ background:var(--vermilion); border-color:var(--vermilion); color:white; }
+  .option.dim{ opacity:0.4; }
+
+  .feedback{ text-align:center; font-size:13px; color:#7a6f5e; min-height:20px; margin-top:14px; }
+  .feedback .meta-extra{ display:block; font-size:11.5px; color:#a89b82; margin-top:2px; }
+
+  .next-btn{
+    display:block; width:100%; margin-top:14px; padding:14px; border-radius:14px; border:none;
+    background:var(--ink); color:var(--paper); font-family:'Space Grotesk', sans-serif;
+    font-size:15px; font-weight:600; cursor:pointer; opacity:0; pointer-events:none; transition:opacity 0.2s;
+  }
+  .next-btn.show{ opacity:1; pointer-events:auto; }
+
+  .primary-btn{
+    display:block; width:100%; padding:15px; border-radius:14px; border:none;
+    background:var(--ink); color:var(--paper); font-size:15px; font-weight:600; cursor:pointer;
+  }
+  .secondary-btn{
+    display:block; width:100%; padding:13px; border-radius:14px; border:1.5px solid var(--line);
+    background:transparent; color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; margin-top:10px;
+  }
+
+  .summary{ text-align:center; padding:16px; }
+  .summary h2{ font-family:'Zen Maru Gothic', sans-serif; font-size:24px; margin-bottom:6px; }
+  .summary .big-score{ font-size:46px; font-weight:700; color:var(--vermilion); margin:10px 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+/* ============================= DATA ============================= */
+
+const HIRAGANA_ROWS = {
+  "あ": { label: "a-row", chars: [{c:"あ",r:"a"},{c:"い",r:"i"},{c:"う",r:"u"},{c:"え",r:"e"},{c:"お",r:"o"}]},
+  "か": { label: "k-row", chars: [{c:"か",r:"ka"},{c:"き",r:"ki"},{c:"く",r:"ku"},{c:"け",r:"ke"},{c:"こ",r:"ko"}]},
+  "さ": { label: "s-row", chars: [{c:"さ",r:"sa"},{c:"し",r:"shi"},{c:"す",r:"su"},{c:"せ",r:"se"},{c:"そ",r:"so"}]},
+  "た": { label: "t-row", chars: [{c:"た",r:"ta"},{c:"ち",r:"chi"},{c:"つ",r:"tsu"},{c:"て",r:"te"},{c:"と",r:"to"}]},
+  "な": { label: "n-row", chars: [{c:"な",r:"na"},{c:"に",r:"ni"},{c:"ぬ",r:"nu"},{c:"ね",r:"ne"},{c:"の",r:"no"}]},
+  "は": { label: "h-row", chars: [{c:"は",r:"ha"},{c:"ひ",r:"hi"},{c:"ふ",r:"fu"},{c:"へ",r:"he"},{c:"ほ",r:"ho"}]},
+  "ま": { label: "m-row", chars: [{c:"ま",r:"ma"},{c:"み",r:"mi"},{c:"む",r:"mu"},{c:"め",r:"me"},{c:"も",r:"mo"}]},
+  "や": { label: "y-row", chars: [{c:"や",r:"ya"},{c:"ゆ",r:"yu"},{c:"よ",r:"yo"}]},
+  "ら": { label: "r-row", chars: [{c:"ら",r:"ra"},{c:"り",r:"ri"},{c:"る",r:"ru"},{c:"れ",r:"re"},{c:"ろ",r:"ro"}]},
+  "わ": { label: "w-row + n", chars: [{c:"わ",r:"wa"},{c:"を",r:"wo"},{c:"ん",r:"n"}]},
+  "が": { label: "dakuten: g", chars: [{c:"が",r:"ga"},{c:"ぎ",r:"gi"},{c:"ぐ",r:"gu"},{c:"げ",r:"ge"},{c:"ご",r:"go"}]},
+  "ざ": { label: "dakuten: z/j", chars: [{c:"ざ",r:"za"},{c:"じ",r:"ji"},{c:"ず",r:"zu"},{c:"ぜ",r:"ze"},{c:"ぞ",r:"zo"}]},
+  "だ": { label: "dakuten: d", chars: [{c:"だ",r:"da"},{c:"ぢ",r:"ji"},{c:"づ",r:"zu"},{c:"で",r:"de"},{c:"ど",r:"do"}]},
+  "ば": { label: "dakuten: b", chars: [{c:"ば",r:"ba"},{c:"び",r:"bi"},{c:"ぶ",r:"bu"},{c:"べ",r:"be"},{c:"ぼ",r:"bo"}]},
+  "ぱ": { label: "handakuten: p", chars: [{c:"ぱ",r:"pa"},{c:"ぴ",r:"pi"},{c:"ぷ",r:"pu"},{c:"ぺ",r:"pe"},{c:"ぽ",r:"po"}]},
+};
+
+const KATAKANA_ROWS = {
+  "あ": { label: "a-row", chars: [{c:"ア",r:"a"},{c:"イ",r:"i"},{c:"ウ",r:"u"},{c:"エ",r:"e"},{c:"オ",r:"o"}]},
+  "か": { label: "k-row", chars: [{c:"カ",r:"ka"},{c:"キ",r:"ki"},{c:"ク",r:"ku"},{c:"ケ",r:"ke"},{c:"コ",r:"ko"}]},
+  "さ": { label: "s-row", chars: [{c:"サ",r:"sa"},{c:"シ",r:"shi"},{c:"ス",r:"su"},{c:"セ",r:"se"},{c:"ソ",r:"so"}]},
+  "た": { label: "t-row", chars: [{c:"タ",r:"ta"},{c:"チ",r:"chi"},{c:"ツ",r:"tsu"},{c:"テ",r:"te"},{c:"ト",r:"to"}]},
+  "な": { label: "n-row", chars: [{c:"ナ",r:"na"},{c:"ニ",r:"ni"},{c:"ヌ",r:"nu"},{c:"ネ",r:"ne"},{c:"ノ",r:"no"}]},
+  "は": { label: "h-row", chars: [{c:"ハ",r:"ha"},{c:"ヒ",r:"hi"},{c:"フ",r:"fu"},{c:"ヘ",r:"he"},{c:"ホ",r:"ho"}]},
+  "ま": { label: "m-row", chars: [{c:"マ",r:"ma"},{c:"ミ",r:"mi"},{c:"ム",r:"mu"},{c:"メ",r:"me"},{c:"モ",r:"mo"}]},
+  "や": { label: "y-row", chars: [{c:"ヤ",r:"ya"},{c:"ユ",r:"yu"},{c:"ヨ",r:"yo"}]},
+  "ら": { label: "r-row", chars: [{c:"ラ",r:"ra"},{c:"リ",r:"ri"},{c:"ル",r:"ru"},{c:"レ",r:"re"},{c:"ロ",r:"ro"}]},
+  "わ": { label: "w-row + n", chars: [{c:"ワ",r:"wa"},{c:"ヲ",r:"wo"},{c:"ン",r:"n"}]},
+  "が": { label: "dakuten: g", chars: [{c:"ガ",r:"ga"},{c:"ギ",r:"gi"},{c:"グ",r:"gu"},{c:"ゲ",r:"ge"},{c:"ゴ",r:"go"}]},
+  "ざ": { label: "dakuten: z/j", chars: [{c:"ザ",r:"za"},{c:"ジ",r:"ji"},{c:"ズ",r:"zu"},{c:"ゼ",r:"ze"},{c:"ゾ",r:"zo"}]},
+  "だ": { label: "dakuten: d", chars: [{c:"ダ",r:"da"},{c:"ヂ",r:"ji"},{c:"ヅ",r:"zu"},{c:"デ",r:"de"},{c:"ド",r:"do"}]},
+  "ば": { label: "dakuten: b", chars: [{c:"バ",r:"ba"},{c:"ビ",r:"bi"},{c:"ブ",r:"bu"},{c:"ベ",r:"be"},{c:"ボ",r:"bo"}]},
+  "ぱ": { label: "handakuten: p", chars: [{c:"パ",r:"pa"},{c:"ピ",r:"pi"},{c:"プ",r:"pu"},{c:"ペ",r:"pe"},{c:"ポ",r:"po"}]},
+};
+
+const ROW_ORDER = ["あ","か","さ","た","な","は","ま","や","ら","わ","が","ざ","だ","ば","ぱ"];
+const DAKUTEN_ROWS = ["が","ざ","だ","ば","ぱ"];
+
+const HIRAGANA_WORDS = [
+  {w:"あか", r:"aka", m:"red", rows:["あ","か"], emoji:"🔴"},
+  {w:"かお", r:"kao", m:"face", rows:["あ","か"], emoji:"😀"},
+  {w:"いく", r:"iku", m:"to go", rows:["あ","か"], emoji:null},
+  {w:"えき", r:"eki", m:"station", rows:["あ","か"], emoji:"🚉"},
+  {w:"すし", r:"sushi", m:"sushi", rows:["さ"], emoji:"🍣"},
+  {w:"たこ", r:"tako", m:"octopus", rows:["あ","か","さ","た"], emoji:"🐙"},
+  {w:"て", r:"te", m:"hand", rows:["た"], emoji:"✋"},
+  {w:"とけい", r:"tokei", m:"clock", rows:["あ","た","か"], emoji:"⏰"},
+  {w:"いぬ", r:"inu", m:"dog", rows:["あ","な"], emoji:"🐶"},
+  {w:"ねこ", r:"neko", m:"cat", rows:["な","か"], emoji:"🐱"},
+  {w:"かに", r:"kani", m:"crab", rows:["あ","か","な"], emoji:"🦀"},
+  {w:"なに", r:"nani", m:"what", rows:["な","あ"], emoji:null},
+  {w:"あなた", r:"anata", m:"you", rows:["あ","な","た"], emoji:null},
+  {w:"なつ", r:"natsu", m:"summer", rows:["な","た"], emoji:"☀️"},
+  {w:"おかね", r:"okane", m:"money", rows:["あ","か","な"], emoji:"💴"},
+  {w:"きのう", r:"kinou", m:"yesterday", rows:["か","な","あ"], emoji:null},
+  {w:"はな", r:"hana", m:"flower", rows:["は","な"], emoji:"🌸"},
+  {w:"ひと", r:"hito", m:"person", rows:["は","た"], emoji:"🧑"},
+  {w:"ふゆ", r:"fuyu", m:"winter", rows:["は","や"], emoji:"⛄"},
+  {w:"へや", r:"heya", m:"room", rows:["は","や"], emoji:"🚪"},
+  {w:"ほん", r:"hon", m:"book", rows:["は","わ"], emoji:"📖"},
+  {w:"まいにち", r:"mainichi", m:"every day", rows:["ま","あ","な","た"], emoji:null},
+  {w:"みず", r:"mizu", m:"water", rows:["ま","ざ"], emoji:"💧"},
+  {w:"むし", r:"mushi", m:"insect", rows:["ま","さ"], emoji:"🐛"},
+  {w:"め", r:"me", m:"eye", rows:["ま"], emoji:"👁️"},
+  {w:"もの", r:"mono", m:"thing", rows:["ま","な"], emoji:null},
+  {w:"やさい", r:"yasai", m:"vegetable", rows:["や","さ","あ"], emoji:"🥦"},
+  {w:"ゆき", r:"yuki", m:"snow", rows:["や","か"], emoji:"🌨️"},
+  {w:"よる", r:"yoru", m:"night", rows:["や","ら"], emoji:"🌙"},
+  {w:"らいねん", r:"rainen", m:"next year", rows:["ら","あ","な"], emoji:null},
+  {w:"りんご", r:"ringo", m:"apple", rows:["ら","わ","が"], emoji:"🍎"},
+  {w:"るす", r:"rusu", m:"absence", rows:["ら","さ"], emoji:null},
+  {w:"れい", r:"rei", m:"example", rows:["ら","あ"], emoji:null},
+  {w:"ろく", r:"roku", m:"six", rows:["ら","か"], emoji:null},
+  {w:"わたし", r:"watashi", m:"I / me", rows:["わ","た","さ"], emoji:null},
+  {w:"がっこう", r:"gakkou", m:"school", rows:["が","か"], emoji:"🏫"},
+  {w:"じかん", r:"jikan", m:"time", rows:["ざ","か","わ"], emoji:null},
+  {w:"かばん", r:"kaban", m:"bag", rows:["か","ば","わ"], emoji:"👜"},
+  {w:"でんわ", r:"denwa", m:"telephone", rows:["だ","な","わ"], emoji:"☎️"},
+  {w:"ぼうし", r:"boushi", m:"hat", rows:["ば","さ"], emoji:"👒"},
+  {w:"ぱん", r:"pan", m:"bread", rows:["ぱ","わ"], emoji:"🍞"},
+  {w:"えんぴつ", r:"enpitsu", m:"pencil", rows:["あ","わ","ぱ","た"], emoji:"✏️"},
+  {w:"ざっし", r:"zasshi", m:"magazine", rows:["ざ","さ"], emoji:null},
+  {w:"かぞく", r:"kazoku", m:"family", rows:["か","ざ"], emoji:"👪"},
+];
+
+const KATAKANA_WORDS = [
+  {w:"コーヒー", r:"koohii", m:"coffee", rows:["か","は"], emoji:"☕"},
+  {w:"テレビ", r:"terebi", m:"television", rows:["た","ら","ば"], emoji:"📺"},
+  {w:"カメラ", r:"kamera", m:"camera", rows:["か","ま","ら"], emoji:"📷"},
+  {w:"パン", r:"pan", m:"bread", rows:["ぱ","わ"], emoji:"🍞"},
+  {w:"レストラン", r:"resutoran", m:"restaurant", rows:["ら","さ","た","わ"], emoji:"🍽️"},
+  {w:"タクシー", r:"takushii", m:"taxi", rows:["た","か","さ"], emoji:"🚕"},
+  {w:"ホテル", r:"hoteru", m:"hotel", rows:["は","た","ら"], emoji:"🏨"},
+  {w:"トイレ", r:"toire", m:"toilet / restroom", rows:["た","あ","ら"], emoji:"🚻"},
+  {w:"ケーキ", r:"keeki", m:"cake", rows:["か"], emoji:"🍰"},
+  {w:"ジュース", r:"juusu", m:"juice", rows:["ざ","さ"], emoji:"🧃"},
+  {w:"ミルク", r:"miruku", m:"milk", rows:["ま","ら","か"], emoji:"🥛"},
+  {w:"バス", r:"basu", m:"bus", rows:["ば","さ"], emoji:"🚌"},
+  {w:"ノート", r:"nooto", m:"notebook", rows:["な","た"], emoji:"📓"},
+  {w:"ペン", r:"pen", m:"pen", rows:["ぱ","わ"], emoji:"🖊️"},
+  {w:"テスト", r:"tesuto", m:"test", rows:["た","さ"], emoji:"📝"},
+  {w:"ニュース", r:"nyuusu", m:"news", rows:["な","さ"], emoji:"📰"},
+  {w:"スポーツ", r:"supootsu", m:"sports", rows:["さ","ぱ","た"], emoji:"🏆"},
+  {w:"サッカー", r:"sakkaa", m:"soccer", rows:["さ","か"], emoji:"⚽"},
+  {w:"テニス", r:"tenisu", m:"tennis", rows:["た","な","さ"], emoji:"🎾"},
+  {w:"ビル", r:"biru", m:"building", rows:["ば","ら"], emoji:"🏢"},
+  {w:"アパート", r:"apaato", m:"apartment", rows:["あ","ぱ","た"], emoji:"🏠"},
+  {w:"カレー", r:"karee", m:"curry", rows:["か","ら"], emoji:"🍛"},
+  {w:"チーズ", r:"chiizu", m:"cheese", rows:["た","ざ"], emoji:"🧀"},
+  {w:"デパート", r:"depaato", m:"department store", rows:["だ","ぱ","た"], emoji:"🏬"},
+  {w:"ハンバーガー", r:"hanbaagaa", m:"hamburger", rows:["は","な","ば","が"], emoji:"🍔"},
+  {w:"アイス", r:"aisu", m:"ice cream", rows:["あ","さ"], emoji:"🍦"},
+  {w:"タオル", r:"taoru", m:"towel", rows:["た","あ","ら"], emoji:"🧻"},
+  {w:"シャワー", r:"shawaa", m:"shower", rows:["さ","わ"], emoji:"🚿"},
+  {w:"チケット", r:"chiketto", m:"ticket", rows:["た"], emoji:"🎫"},
+];
+
+const KANJI_CHARACTERS = [
+  {c:"一", on:"いち", kun:"ひとつ", meaning:"one", group:"numbers"},
+  {c:"二", on:"に", kun:"ふたつ", meaning:"two", group:"numbers"},
+  {c:"三", on:"さん", kun:"みっつ", meaning:"three", group:"numbers"},
+  {c:"四", on:"し", kun:"よっつ", meaning:"four", group:"numbers"},
+  {c:"五", on:"ご", kun:"いつつ", meaning:"five", group:"numbers"},
+  {c:"六", on:"ろく", kun:"むっつ", meaning:"six", group:"numbers"},
+  {c:"七", on:"しち", kun:"ななつ", meaning:"seven", group:"numbers"},
+  {c:"八", on:"はち", kun:"やっつ", meaning:"eight", group:"numbers"},
+  {c:"九", on:"きゅう", kun:"ここのつ", meaning:"nine", group:"numbers"},
+  {c:"十", on:"じゅう", kun:"とお", meaning:"ten", group:"numbers"},
+  {c:"日", on:"にち", kun:"ひ", meaning:"day / sun", group:"nature"},
+  {c:"月", on:"げつ", kun:"つき", meaning:"month / moon", group:"nature"},
+  {c:"火", on:"か", kun:"ひ", meaning:"fire", group:"nature"},
+  {c:"水", on:"すい", kun:"みず", meaning:"water", group:"nature"},
+  {c:"木", on:"もく", kun:"き", meaning:"tree", group:"nature"},
+  {c:"金", on:"きん", kun:"かね", meaning:"money / gold", group:"nature"},
+  {c:"土", on:"ど", kun:"つち", meaning:"earth / soil", group:"nature"},
+  {c:"山", on:"さん", kun:"やま", meaning:"mountain", group:"nature"},
+  {c:"川", on:"せん", kun:"かわ", meaning:"river", group:"nature"},
+  {c:"人", on:"じん", kun:"ひと", meaning:"person", group:"people"},
+  {c:"大", on:"だい", kun:"おおきい", meaning:"big", group:"people"},
+  {c:"小", on:"しょう", kun:"ちいさい", meaning:"small", group:"people"},
+  {c:"女", on:"じょ", kun:"おんな", meaning:"woman", group:"people"},
+  {c:"男", on:"だん", kun:"おとこ", meaning:"man", group:"people"},
+  {c:"子", on:"し", kun:"こ", meaning:"child", group:"people"},
+];
+
+const KANJI_GROUPS = [
+  {key:"numbers", label:"Numbers"},
+  {key:"nature", label:"Nature & Elements"},
+  {key:"people", label:"People"},
+];
+
+// Compound words for the on'yomi / kun'yomi reading practice — real N5 vocab
+const KANJI_WORDS = [
+  {w:"月曜日", r:"getsuyoubi", m:"Monday"},
+  {w:"火曜日", r:"kayoubi", m:"Tuesday"},
+  {w:"水曜日", r:"suiyoubi", m:"Wednesday"},
+  {w:"木曜日", r:"mokuyoubi", m:"Thursday"},
+  {w:"金曜日", r:"kinyoubi", m:"Friday"},
+  {w:"土曜日", r:"doyoubi", m:"Saturday"},
+  {w:"日曜日", r:"nichiyoubi", m:"Sunday"},
+  {w:"日本人", r:"nihonjin", m:"Japanese person"},
+  {w:"先生", r:"sensei", m:"teacher"},
+  {w:"学生", r:"gakusei", m:"student"},
+  {w:"大学", r:"daigaku", m:"university"},
+  {w:"子供", r:"kodomo", m:"child / children"},
+  {w:"三人", r:"sannin", m:"three people"},
+  {w:"女子", r:"joshi", m:"girl"},
+  {w:"男子", r:"danshi", m:"boy"},
+  {w:"一日", r:"tsuitachi", m:"the 1st day of the month"},
+  {w:"二日", r:"futsuka", m:"the 2nd day of the month"},
+];
+
+/* ============================= HELPERS ============================= */
+
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function buildDeck(pool, count){
+  if(pool.length === 0) return [];
+  let deck = shuffle(pool);
+  while(deck.length < count){
+    deck = deck.concat(shuffle(pool));
+  }
+  return deck.slice(0, count);
+}
+
+function pickWrongOptions(correct, universe, n){
+  const filtered = Array.from(new Set(universe.filter(x => x !== correct)));
+  return shuffle(filtered).slice(0, n);
+}
+
+function makeQuestion(item){
+  const wrongs = pickWrongOptions(item.answer, item.optionsUniverse, 3);
+  const options = shuffle([item.answer, ...wrongs]);
+  return { item, options };
+}
+
+function allKanaRomaji(){
+  let set = new Set();
+  [HIRAGANA_ROWS, KATAKANA_ROWS].forEach(ROWS => {
+    Object.values(ROWS).forEach(row => row.chars.forEach(c => set.add(c.r)));
+  });
+  [...HIRAGANA_WORDS, ...KATAKANA_WORDS].forEach(w => set.add(w.r));
+  return Array.from(set);
+}
+
+const ALL_ROMAJI = allKanaRomaji();
+const ALL_KANJI_MEANINGS = KANJI_CHARACTERS.map(k => k.meaning);
+const ALL_KANJI_READINGS = KANJI_WORDS.map(k => k.r);
+
+function scriptLabel(script){ return script === "hiragana" ? "ひらがな" : "カタカナ"; }
+function scriptRows(script){ return script === "hiragana" ? HIRAGANA_ROWS : KATAKANA_ROWS; }
+function scriptWords(script){ return script === "hiragana" ? HIRAGANA_WORDS : KATAKANA_WORDS; }
+
+/* ---- Pool builders: every builder returns array of unified question items ---- */
+
+function buildCharPool(script, rows){
+  const ROWS = scriptRows(script);
+  let pool = [];
+  rows.forEach(rk => {
+    if(!ROWS[rk]) return;
+    ROWS[rk].chars.forEach(item => pool.push({
+      promptDisplay: item.c, promptType:"char", answer: item.r,
+      caption: `${scriptLabel(script)} · how is this read?`,
+      meta: null, optionsUniverse: ALL_ROMAJI,
+    }));
+  });
+  return pool;
+}
+
+function buildWordPool(script, rows){
+  const WORDS = scriptWords(script);
+  return WORDS.filter(w => w.rows.every(r => rows.includes(r))).map(w => ({
+    promptDisplay: w.w, promptType:"word", answer: w.r,
+    caption: `${scriptLabel(script)} · what does this say?`,
+    meta: { meaning: w.m }, optionsUniverse: ALL_ROMAJI,
+  }));
+}
+
+function buildPicturePool(script, rows){
+  const WORDS = scriptWords(script);
+  const allEmojiWords = WORDS.filter(w => w.emoji);
+  const kanaUniverse = allEmojiWords.map(w => w.w);
+  return allEmojiWords.filter(w => w.rows.every(r => rows.includes(r))).map(w => ({
+    promptDisplay: w.emoji, promptType:"emoji", answer: w.w,
+    caption: "What is this called in Japanese?",
+    meta: { meaning: w.m, reading: w.r }, optionsUniverse: kanaUniverse,
+  }));
+}
+
+function buildKanjiCharPool(groups){
+  return KANJI_CHARACTERS.filter(k => groups.includes(k.group)).map(k => ({
+    promptDisplay: k.c, promptType:"char", answer: k.meaning,
+    caption: "What does this kanji mean?",
+    meta: { on: k.on, kun: k.kun }, optionsUniverse: ALL_KANJI_MEANINGS,
+  }));
+}
+
+function buildKanjiWordPool(){
+  return KANJI_WORDS.map(k => ({
+    promptDisplay: k.w, promptType:"word", answer: k.r,
+    caption: "How is this read?",
+    meta: { meaning: k.m }, optionsUniverse: ALL_KANJI_READINGS,
+  }));
+}
+
+/* ============================= UI PIECES ============================= */
+
+function BackLink({label, onClick}){
+  return <div className="back-link" onClick={onClick}>← {label}</div>;
+}
+
+function Breadcrumb({track, categoryLabel}){
+  const trackLabel = track === "hiragana" ? "Hiragana" : track === "katakana" ? "Katakana" : "Kanji";
+  return (
+    <div className="breadcrumb">
+      <b>{trackLabel}</b>{categoryLabel ? <span> · {categoryLabel}</span> : null}
+    </div>
+  );
+}
+
+/* ============================= MAIN APP ============================= */
+
+function App(){
+  const [screen, setScreen] = useState("home"); // home | section | lesson | setup | quiz | results
+  const [track, setTrack] = useState(null); // hiragana | katakana | kanji
+  const [category, setCategory] = useState(null); // main | grammar
+
+  // hiragana/katakana setup state
+  const [activeRows, setActiveRows] = useState(ROW_ORDER);
+  const [mode, setMode] = useState("chars"); // chars | words | mixed | picture
+
+  // kanji setup state
+  const [kanjiGroups, setKanjiGroups] = useState(["numbers","nature","people"]);
+
+  const [total, setTotal] = useState(15);
+  const [deck, setDeck] = useState([]);
+  const [qIndex, setQIndex] = useState(0);
+  const [question, setQuestion] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [finished, setFinished] = useState(false);
+
+  /* ---- navigation ---- */
+  const goHome = () => { setScreen("home"); setTrack(null); setCategory(null); };
+  const openTrack = (t) => {
+    setTrack(t);
+    setActiveRows(t === "kanji" ? [] : ROW_ORDER);
+    setKanjiGroups(["numbers","nature","people"]);
+    setMode("chars");
+    setScreen("section");
+  };
+  const chooseCategory = (cat) => {
+    setCategory(cat);
+    if(cat === "grammar"){
+      if(track !== "kanji") setActiveRows(DAKUTEN_ROWS);
+      setScreen("lesson");
+    } else {
+      if(track !== "kanji") setActiveRows(ROW_ORDER);
+      setScreen("setup");
+    }
+  };
+
+  /* ---- pool for current selection ---- */
+  const pool = useMemo(() => {
+    if(track === "kanji"){
+      if(category === "grammar") return buildKanjiWordPool();
+      return buildKanjiCharPool(kanjiGroups);
+    }
+    if(!track) return [];
+    if(mode === "chars") return buildCharPool(track, activeRows);
+    if(mode === "words") return buildWordPool(track, activeRows);
+    if(mode === "picture") return buildPicturePool(track, activeRows);
+    // mixed
+    return [...buildCharPool(track, activeRows), ...buildWordPool(track, activeRows)];
+  }, [track, category, activeRows, mode, kanjiGroups]);
+
+  const pictureAvailable = useMemo(() => {
+    if(!track || track === "kanji") return false;
+    return buildPicturePool(track, activeRows).length >= 4;
+  }, [track, activeRows]);
+
+  const toggleRow = (rk) => {
+    setActiveRows(prev => {
+      if(prev.includes(rk)){ if(prev.length === 1) return prev; return prev.filter(r => r !== rk); }
+      return [...prev, rk];
+    });
+  };
+  const toggleKanjiGroup = (gk) => {
+    setKanjiGroups(prev => {
+      if(prev.includes(gk)){ if(prev.length === 1) return prev; return prev.filter(g => g !== gk); }
+      return [...prev, gk];
+    });
+  };
+
+  const startQuiz = (overrideTotal) => {
+    const t = overrideTotal || total;
+    const newDeck = buildDeck(pool, t);
+    setScore(0); setStreak(0); setBestStreak(0); setQIndex(0); setFinished(false);
+    setDeck(newDeck);
+    setQuestion(makeQuestion(newDeck[0]));
+    setSelected(null);
+    setScreen("quiz");
+  };
+
+  const handleAnswer = (opt) => {
+    if(selected) return;
+    setSelected(opt);
+    if(opt === question.item.answer){
+      setScore(s=>s+1);
+      setStreak(s=>{ const ns=s+1; setBestStreak(b=>Math.max(b,ns)); return ns; });
+    } else {
+      setStreak(0);
+    }
+  };
+
+  const goNext = () => {
+    if(qIndex+1 >= total){ setFinished(true); setScreen("results"); }
+    else {
+      const ni = qIndex+1;
+      setQIndex(ni);
+      setQuestion(makeQuestion(deck[ni]));
+      setSelected(null);
+    }
+  };
+
+  /* ========================= SCREEN: HOME ========================= */
+  if(screen === "home"){
+    return (
+      <div className="app">
+        <header>
+          <div className="brushmark">JLPT N5 PREP</div>
+          <h1>Japanese Learning App</h1>
+          <div className="subtitle">Pick what you want to study</div>
+        </header>
+        <div className="track-grid">
+          <div className="track-card" onClick={()=>openTrack("hiragana")}>
+            <div className="track-glyph hira">あ</div>
+            <div className="track-text">
+              <div className="track-title">Hiragana</div>
+              <div className="track-desc">Base Japanese syllabary · characters & rules</div>
+            </div>
+          </div>
+          <div className="track-card" onClick={()=>openTrack("katakana")}>
+            <div className="track-glyph kata">ア</div>
+            <div className="track-text">
+              <div className="track-title">Katakana</div>
+              <div className="track-desc">Used for loanwords & foreign names</div>
+            </div>
+          </div>
+          <div className="track-card" onClick={()=>openTrack("kanji")}>
+            <div className="track-glyph kanji">漢</div>
+            <div className="track-text">
+              <div className="track-title">Kanji</div>
+              <div className="track-desc">N5 characters, meanings & readings</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ========================= SCREEN: SECTION (Alphabets/Characters vs Grammar) ========================= */
+  if(screen === "section"){
+    const isKanji = track === "kanji";
+    const trackTitle = track === "hiragana" ? "Hiragana" : track === "katakana" ? "Katakana" : "Kanji";
+    return (
+      <div className="app">
+        <BackLink label="All subjects" onClick={goHome} />
+        <header>
+          <div className="brushmark">{trackTitle.toUpperCase()}</div>
+          <h1>{trackTitle}</h1>
+          <div className="subtitle">What do you want to practice?</div>
+        </header>
+        <div className="section-grid">
+          <div className="section-card" onClick={()=>chooseCategory("main")}>
+            <div className="section-title">{isKanji ? "Characters" : "Alphabets"}</div>
+            <div className="section-desc">
+              {isKanji
+                ? "Learn individual N5 kanji — meaning recognition, grouped by topic."
+                : `Straight character & word recall — drill the ${scriptLabel(track)} you already know.`}
+            </div>
+          </div>
+          <div className="section-card" onClick={()=>chooseCategory("grammar")}>
+            <div className="section-title">Grammar</div>
+            <div className="section-desc">
+              {isKanji
+                ? "The on'yomi / kun'yomi reading rule, with exceptions — then practice on real words."
+                : "Ten-ten (゛) and circle (゜) rules — what they mean, with exceptions, then practice."}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ========================= SCREEN: LESSON ========================= */
+  if(screen === "lesson"){
+    const isKanji = track === "kanji";
+    return (
+      <div className="app">
+        <BackLink label="Back" onClick={()=>setScreen("section")} />
+        <Breadcrumb track={track} categoryLabel="Grammar" />
+        <header><h1 style={{fontSize:24}}>{isKanji ? "Reading Rule" : "Ten-ten & Circle Rule"}</h1></header>
+
+        {!isKanji && (
+          <React.Fragment>
+            <div className="lesson-card">
+              <h3>Ten-ten (゛) — dakuten</h3>
+              <p>Two small strokes added to the top-right corner of certain characters. It changes the consonant sound — you're not learning a new shape, just a modifier on one you already know.</p>
+              <div className="example-row"><span className="big">{track==="hiragana"?"か":"カ"} (ka)</span><span className="arrow">→</span><span className="big">{track==="hiragana"?"が":"ガ"} (ga)</span></div>
+              <div className="example-row"><span className="big">{track==="hiragana"?"は":"ハ"} (ha)</span><span className="arrow">→</span><span className="big">{track==="hiragana"?"ば":"バ"} (ba)</span></div>
+              <span className="exception-tag">EXCEPTION</span>
+              <p>し (shi) → じ is read <b>"ji"</b>, not "zi" — same logic as し itself being irregular.</p>
+            </div>
+            <div className="lesson-card">
+              <h3>Circle rule (゜) — handakuten</h3>
+              <p>Only the <b>h-row</b> can take a small circle instead of ten-ten. It changes "h" into a "p" sound.</p>
+              <div className="example-row"><span className="big">{track==="hiragana"?"は":"ハ"} (ha)</span><span className="arrow">→</span><span className="big">{track==="hiragana"?"ぱ":"パ"} (pa)</span></div>
+            </div>
+            <div className="lesson-card">
+              <h3>Bonus rule you'll see in the examples</h3>
+              <p>A small っ / ッ before a consonant doubles it — a tiny pause, not a new sound. がっこう is "ga(k)-kou" with a beat, not "ga-kou."</p>
+              <span className="exception-tag">EXCEPTION</span>
+              <p>{track==="katakana" ? "Katakana also uses ー to stretch a vowel: コーヒー is \"koohii,\" not \"kohi.\"" : "This mainly shows up with borrowed/emphatic words, more common in katakana."}</p>
+            </div>
+          </React.Fragment>
+        )}
+
+        {isKanji && (
+          <React.Fragment>
+            <div className="lesson-card">
+              <h3>Every kanji has (at least) two readings</h3>
+              <p><b>Kun'yomi</b> (訓読み) — the native Japanese reading, used when the kanji stands alone.</p>
+              <div className="example-row"><span className="big">人</span><span className="arrow">→</span><span>ひと (hito) — "person," alone</span></div>
+              <p><b>On'yomi</b> (音読み) — the reading borrowed from Chinese, used inside compound words (two+ kanji together).</p>
+              <div className="example-row"><span className="big">日本人</span><span className="arrow">→</span><span>にほんじん (nihonjin)</span></div>
+              <p>Notice 人 shifted from "hito" to "jin" — same character, different reading, because it's now part of a compound.</p>
+            </div>
+            <div className="lesson-card">
+              <h3>Exceptions to watch for</h3>
+              <span className="exception-tag">IRREGULAR</span>
+              <p>Calendar days don't always follow the clean on/kun pattern:</p>
+              <div className="example-row"><span className="big">一日</span><span className="arrow">→</span><span>ついたち (tsuitachi) — "1st"</span></div>
+              <div className="example-row"><span className="big">二日</span><span className="arrow">→</span><span>ふつか (futsuka) — "2nd"</span></div>
+              <p>These are memorized as whole words rather than built from the individual kanji readings — Japanese just has some of these, same as English has irregular verbs.</p>
+            </div>
+          </React.Fragment>
+        )}
+
+        <button className="primary-btn" onClick={()=>{
+          if(isKanji){ startQuiz(Math.min(12, KANJI_WORDS.length)); }
+          else { setScreen("setup"); }
+        }}>
+          {isKanji ? "Start Practice →" : "Continue to Practice →"}
+        </button>
+      </div>
+    );
+  }
+
+  /* ========================= SCREEN: SETUP ========================= */
+  if(screen === "setup"){
+    const isKanji = track === "kanji";
+    const isGrammar = category === "grammar";
+    const rowsForDisplay = isGrammar ? DAKUTEN_ROWS : ROW_ORDER;
+
+    return (
+      <div className="app">
+        <BackLink label="Back" onClick={()=>setScreen(isGrammar ? "lesson" : "section")} />
+        <Breadcrumb track={track} categoryLabel={isKanji ? "Characters" : (isGrammar ? "Grammar practice" : "Alphabets")} />
+        <header><h1 style={{fontSize:24}}>{isKanji ? "Choose a Set" : "Choose Rows & Mode"}</h1></header>
+
+        {isKanji ? (
+          <React.Fragment>
+            <div className="row-select">
+              {KANJI_GROUPS.map(g => (
+                <div key={g.key} className={"row-chip"+(kanjiGroups.includes(g.key)?" active":"")} onClick={()=>toggleKanjiGroup(g.key)}>
+                  {g.label}
+                </div>
+              ))}
+            </div>
+          </React.Fragment>
+        ) : (
+          <React.Fragment>
+            <div className="row-select">
+              {rowsForDisplay.map(rk => (
+                <div key={rk} className={"row-chip"+(activeRows.includes(rk)?" active":"")} onClick={()=>toggleRow(rk)}>
+                  {rk} <span style={{opacity:0.6, fontSize:11}}>{HIRAGANA_ROWS[rk].label}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mode-toggle">
+              <button className={"mode-btn"+(mode==="chars"?" active":"")} onClick={()=>setMode("chars")}>Characters</button>
+              <button className={"mode-btn"+(mode==="words"?" active":"")} onClick={()=>setMode("words")}>Words</button>
+              <button className={"mode-btn"+(mode==="mixed"?" active":"")} onClick={()=>setMode("mixed")}>Mixed</button>
+              {pictureAvailable && <button className={"mode-btn"+(mode==="picture"?" active":"")} onClick={()=>setMode("picture")}>Picture 🖼️</button>}
+            </div>
+          </React.Fragment>
+        )}
+
+        <div className="mode-toggle">
+          {(isKanji ? [8,12,16,20] : [10,15,25,40]).map(n => (
+            <button key={n} className={"mode-btn"+(total===n?" active":"")} onClick={()=>setTotal(n)}>{n} Qs</button>
+          ))}
+        </div>
+
+        <div className="setup-info">Pool: {pool.length} item{pool.length!==1?'s':''} available</div>
+
+        <button className="primary-btn" disabled={pool.length===0} onClick={()=>startQuiz()}>
+          {pool.length === 0 ? "Select at least one option" : "Start Drill →"}
+        </button>
+      </div>
+    );
+  }
+
+  /* ========================= SCREEN: QUIZ ========================= */
+  if(screen === "quiz" && question){
+    const progress = (qIndex/total)*100;
+    const item = question.item;
+    return (
+      <div className="app">
+        <Breadcrumb track={track} categoryLabel={category==="grammar" ? "Grammar practice" : (track==="kanji" ? "Characters" : "Alphabets")} />
+        <header><h1 style={{fontSize:22}}>Practice</h1></header>
+
+        <div className="stat-row">
+          <span>Question {qIndex+1} / {total}</span>
+          <span className="streak">🔥 {streak}</span>
+        </div>
+        <div className="progress-track"><div className="progress-fill" style={{width:`${progress}%`}}></div></div>
+
+        <div className="card">
+          {item.promptType === "emoji" && <div className="prompt-emoji">{item.promptDisplay}</div>}
+          {item.promptType === "char" && <div className="prompt-char">{item.promptDisplay}</div>}
+          {item.promptType === "word" && <div className="prompt-word">{item.promptDisplay}</div>}
+          <div className="prompt-meaning">{item.caption}</div>
+        </div>
+
+        <div className="options">
+          {question.options.map(opt => {
+            let cls = "option";
+            if(selected){
+              if(opt === item.answer) cls += " correct";
+              else if(opt === selected) cls += " wrong";
+              else cls += " dim";
+            }
+            return <button key={opt} className={cls} onClick={()=>handleAnswer(opt)}>{opt}</button>;
+          })}
+        </div>
+
+        <div className="feedback">
+          {selected && (
+            selected === item.answer ? (
+              <React.Fragment>
+                Correct
+                {item.meta && item.meta.meaning && <span className="meta-extra">{item.meta.meaning}</span>}
+                {item.meta && item.meta.on && <span className="meta-extra">on: {item.meta.on} · kun: {item.meta.kun}</span>}
+                {item.meta && item.meta.reading && <span className="meta-extra">reading: {item.meta.reading}</span>}
+              </React.Fragment>
+            ) : (
+              <React.Fragment>
+                It's "{item.answer}"
+                {item.meta && item.meta.meaning && <span className="meta-extra">{item.meta.meaning}</span>}
+                {item.meta && item.meta.on && <span className="meta-extra">on: {item.meta.on} · kun: {item.meta.kun}</span>}
+                {item.meta && item.meta.reading && <span className="meta-extra">reading: {item.meta.reading}</span>}
+              </React.Fragment>
+            )
+          )}
+        </div>
+
+        <button className={"next-btn"+(selected?" show":"")} onClick={goNext}>
+          {qIndex+1 >= total ? "See Results" : "Next →"}
+        </button>
+      </div>
+    );
+  }
+
+  /* ========================= SCREEN: RESULTS ========================= */
+  if(screen === "results"){
+    const pct = Math.round((score/total)*100);
+    let verdict = "Keep drilling — repetition is how this clicks.";
+    if(pct >= 90) verdict = "That's automatic recall. You're ready to move forward.";
+    else if(pct >= 70) verdict = "Solid. A couple more rounds and this locks in.";
+    return (
+      <div className="app">
+        <Breadcrumb track={track} categoryLabel="Results" />
+        <div className="card summary">
+          <h2>Round Complete</h2>
+          <div className="big-score">{score}/{total}</div>
+          <div style={{color:"#7a6f5e", fontSize:14, marginBottom:10}}>{pct}% correct · best streak {bestStreak}</div>
+          <div style={{fontSize:14, marginBottom:6}}>{verdict}</div>
+          <button className="primary-btn" onClick={()=>startQuiz()}>Drill Again</button>
+          <button className="secondary-btn" onClick={()=>setScreen("section")}>Change Setup</button>
+          <button className="secondary-btn" onClick={goHome}>All Subjects</button>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
